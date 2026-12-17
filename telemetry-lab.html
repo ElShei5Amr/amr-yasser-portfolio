@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Motorsport Telemetry Lab // Lap Comparator — Amr Yasser</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0e1628;
+      --surface-2: #15213a;
+      --border: #233457;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --amber: #f59e0b;
+      --green: #10b981;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .topbar {
+      background: rgba(10, 16, 30, 0.96);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 22px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      position: sticky; top: 0; z-index: 30;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 15px; }
+    .badge {
+      background: rgba(34,211,238,0.14); color: var(--cyan); border: 1px solid rgba(34,211,238,0.35);
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    select, button, label.file-btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 11px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    select:hover, button:hover, label.file-btn:hover { border-color: var(--cyan); }
+    button.primary { background: var(--cyan); color: #04101a; border-color: transparent; }
+    input[type="file"] { display: none; }
+
+    .wrap { max-width: 1400px; margin: 0 auto; padding: 16px 20px 36px; }
+
+    /* Summary Strip */
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 14px;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+    }
+    .stat-label { font-size: 10.5px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.6px; }
+    .stat-val { font-size: 17px; font-weight: 700; font-family: Consolas, monospace; margin-top: 2px; }
+    .stat-sub { font-size: 11px; color: var(--muted); }
+    .pos { color: var(--red); }
+    .neg { color: var(--green); }
+    .cyan { color: var(--cyan); }
+    .amber { color: var(--amber); }
+
+    /* Main Workspace Grid */
+    .main-grid {
+      display: grid; grid-template-columns: 1fr 330px; gap: 14px; align-items: start;
+    }
+    .charts-col { display: flex; flex-direction: column; gap: 10px; }
+    .chart-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    }
+    .chart-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: var(--muted); margin-bottom: 6px;
+    }
+    .chart-title { font-weight: 700; color: #f8fafc; font-size: 12.5px; letter-spacing: 0.3px; }
+    .legend { display: flex; gap: 14px; font-size: 11.5px; }
+    .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 10px; height: 3px; display: inline-block; border-radius: 2px; }
+    canvas.plot { width: 100%; display: block; cursor: crosshair; }
+
+    /* Right Sidebar */
+    .side-col { display: flex; flex-direction: column; gap: 12px; }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    }
+    .panel h3 {
+      font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; color: #f8fafc;
+      margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;
+    }
+    canvas.map-canvas { width: 100%; height: 245px; display: block; background: #091020; border-radius: 8px; border: 1px solid #1c2a46; }
+
+    .hud-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-family: Consolas, monospace; font-size: 12px; }
+    .hud-box { background: #091020; border: 1px solid #1c2a46; border-radius: 6px; padding: 7px 9px; }
+    .hud-box span { display: block; font-size: 10px; color: var(--muted); font-family: "Segoe UI", sans-serif; }
+    .hud-box strong { font-size: 14px; }
+
+    .csv-bar { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; }
+    .csv-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    /* Coaching Table */
+    .table-card {
+      margin-top: 14px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px; overflow-x: auto;
+    }
+    .table-card h3 { font-size: 14px; margin-bottom: 10px; color: #f8fafc; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #1c2944; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+    tr:hover { background: rgba(34, 211, 238, 0.05); cursor: pointer; }
+    .mono { font-family: Consolas, monospace; }
+
+    @media (max-width: 1080px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .summary-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a href="index.html">&larr; Portfolio</a>
+      <span>MOTORSPORT TELEMETRY LAB</span>
+      <span class="badge">DISTANCE-DOMAIN ENGINE</span>
+    </div>
+    <div class="controls">
+      <select id="presetSelect" aria-label="Circuit Session Preset">
+        <option value="monza">Monza Qualifying (Ref vs. Driver)</option>
+        <option value="silverstone">Silverstone GP (High-Speed Aero)</option>
+        <option value="spa">Spa-Francorchamps (Dry vs. Damp)</option>
+      </select>
+      <label class="file-btn">Load Lap A CSV<input type="file" id="csvInputA" accept=".csv" /></label>
+      <label class="file-btn">Load Lap B CSV<input type="file" id="csvInputB" accept=".csv" /></label>
+      <button id="resetBtn">Reset Preset</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="summary-grid">
+      <div class="stat-card">
+        <div class="stat-label">Track / Session</div>
+        <div class="stat-val cyan" id="sumTrack">Monza</div>
+        <div class="stat-sub" id="sumLen">5,793 m</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Lap A (Reference)</div>
+        <div class="stat-val cyan" id="sumLapA">1:21.420</div>
+        <div class="stat-sub" id="sumTopA">Vmax 334.0 km/h</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Lap B (Comparison)</div>
+        <div class="stat-val amber" id="sumLapB">1:21.902</div>
+        <div class="stat-sub" id="sumTopB">Vmax 332.1 km/h</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Lap Delta</div>
+        <div class="stat-val pos" id="sumDelta">+0.482 s</div>
+        <div class="stat-sub" id="sumStatus">Lap B behind Ref</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Biggest Time Loss</div>
+        <div class="stat-val pos" id="sumWorst">Parabolica</div>
+        <div class="stat-sub" id="sumWorstDelta">+0.140 s</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Data Schema</div>
+        <div class="stat-val" style="font-size:13px; margin-top:5px;" id="sumSamples">580 pts</div>
+        <div class="stat-sub">FastF1 CSV compatible</div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="charts-col">
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">SPEED TRACE (km/h)</span>
+            <div class="legend">
+              <span class="leg-item"><i class="swatch" style="background:var(--cyan)"></i>Lap A (Ref)</span>
+              <span class="leg-item"><i class="swatch" style="background:var(--amber)"></i>Lap B (Comp)</span>
+            </div>
+          </div>
+          <canvas id="speedCanvas" class="plot" height="165"></canvas>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">CUMULATIVE TIME DELTA &Delta;t (s) &mdash; Trapezoidal &int;(1/vB &minus; 1/vA) ds</span>
+            <div class="legend">
+              <span class="leg-item"><i class="swatch" style="background:var(--green)"></i>Lap B Faster (&lt; 0)</span>
+              <span class="leg-item"><i class="swatch" style="background:var(--red)"></i>Lap B Slower (&gt; 0)</span>
+            </div>
+          </div>
+          <canvas id="deltaCanvas" class="plot" height="115"></canvas>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">PEDAL TELEMETRY: THROTTLE (%) &amp; BRAKE (%)</span>
+            <div class="legend">
+              <span class="leg-item"><i class="swatch" style="background:var(--green)"></i>Throttle A</span>
+              <span class="leg-item"><i class="swatch" style="background:var(--red)"></i>Brake A</span>
+              <span class="leg-item"><i class="swatch" style="background:var(--amber)"></i>Throttle/Brake B (dashed)</span>
+            </div>
+          </div>
+          <canvas id="pedalCanvas" class="plot" height="120"></canvas>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">STEERING ANGLE (deg) &amp; GEAR</span>
+            <div class="legend">
+              <span class="leg-item"><i class="swatch" style="background:var(--purple)"></i>Steer A (deg)</span>
+              <span class="leg-item"><i class="swatch" style="background:var(--cyan)"></i>Gear A</span>
+            </div>
+          </div>
+          <canvas id="steerCanvas" class="plot" height="105"></canvas>
+        </div>
+      </div>
+
+      <aside class="side-col">
+        <div class="panel">
+          <h3><span>2D Circuit Map</span><span class="mono" id="hudDist" style="color:var(--cyan)">1020 m</span></h3>
+          <canvas id="mapCanvas" class="map-canvas" width="304" height="245"></canvas>
+        </div>
+
+        <div class="panel">
+          <h3><span>Live Cursor HUD</span><span id="hudZone" style="color:var(--amber); font-size:11px">Braking / Apex</span></h3>
+          <div class="hud-grid">
+            <div class="hud-box"><span>Speed A / B</span><strong id="hudSpeed">-- / --</strong></div>
+            <div class="hud-box"><span>Cumul. Delta</span><strong id="hudDelta">--</strong></div>
+            <div class="hud-box"><span>Throttle A / B</span><strong id="hudThr">-- / --</strong></div>
+            <div class="hud-box"><span>Brake A / B</span><strong id="hudBrk">-- / --</strong></div>
+            <div class="hud-box"><span>Steer A / B</span><strong id="hudSteer">-- / --</strong></div>
+            <div class="hud-box"><span>Gear / RPM (A)</span><strong id="hudGear">--</strong></div>
+          </div>
+        </div>
+
+        <div class="panel csv-bar">
+          <h3>Custom Telemetry CSV</h3>
+          <p>Supports any CSV with columns: <code>distance_m, speed_kmh, throttle_pct, brake_pct, steer_deg, gear, rpm</code> (auto-resampled to common distance grid).</p>
+          <div class="csv-actions">
+            <a class="file-btn" href="data/monza_sample_lap_a.csv" download>Download Sample A</a>
+            <a class="file-btn" href="data/monza_sample_lap_b.csv" download>Download Sample B</a>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="table-card">
+      <h3>Automated Corner-by-Corner Telemetry &amp; Engineering Coaching Insights (Click any row to inspect cursor)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Corner / Sector</th>
+            <th>Dist Range</th>
+            <th>Brake Point &Delta;</th>
+            <th>Min Apex Speed (A / B)</th>
+            <th>Throttle-On &Delta;</th>
+            <th>Sector &Delta;t</th>
+            <th>Engineering Diagnosis &amp; Coaching Note</th>
+          </tr>
+        </thead>
+        <tbody id="coachingBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const TRACK_PRESETS = {
+      monza: {
+        name: "Monza",
+        length: 5793,
+        vmax: 334,
+        corners: [
+          { name: "T1-T2 Rettifilo", start: 940, end: 1320, vmin: 68, dir: 1, brakeShift: -24, apexShift: -4.2, exitScale: 1.14 },
+          { name: "T4-T5 Roggia", start: 2040, end: 2350, vmin: 112, dir: -1, brakeShift: -12, apexShift: -2.4, exitScale: 1.07 },
+          { name: "T6 Lesmo 1", start: 2840, end: 3120, vmin: 166, dir: 1, brakeShift: 6, apexShift: 2.8, exitScale: 0.94 },
+          { name: "T7 Lesmo 2", start: 3420, end: 3690, vmin: 152, dir: 1, brakeShift: -18, apexShift: -3.5, exitScale: 1.10 },
+          { name: "T8-T10 Ascari", start: 4280, end: 4660, vmin: 144, dir: -1, brakeShift: -10, apexShift: -2.1, exitScale: 1.08 },
+          { name: "T11 Parabolica", start: 5220, end: 5620, vmin: 136, dir: 1, brakeShift: -28, apexShift: -5.4, exitScale: 1.16 }
+        ],
+        shape: (t) => {
+          const a = t * Math.PI * 2;
+          return [
+            0.55 * Math.cos(a) + 0.18 * Math.cos(2 * a) - 0.12 * Math.sin(3 * a),
+            0.78 * Math.sin(a) - 0.14 * Math.cos(3 * a)
+          ];
+        }
+      },
+      silverstone: {
+        name: "Silverstone GP",
+        length: 5891,
+        vmax: 314,
+        corners: [
+          { name: "T3 Village / Loop", start: 720, end: 1120, vmin: 94, dir: 1, brakeShift: -16, apexShift: -3.0, exitScale: 1.08 },
+          { name: "T6 Brooklands", start: 1750, end: 2140, vmin: 118, dir: -1, brakeShift: -14, apexShift: -2.6, exitScale: 1.06 },
+          { name: "T9 Copse", start: 2740, end: 3000, vmin: 248, dir: 1, brakeShift: 8, apexShift: -6.2, exitScale: 1.05 },
+          { name: "T10-T14 Maggotts-Becketts", start: 3350, end: 3920, vmin: 158, dir: -1, brakeShift: -20, apexShift: -4.8, exitScale: 1.12 },
+          { name: "T15 Stowe", start: 4680, end: 4980, vmin: 174, dir: 1, brakeShift: -18, apexShift: -3.2, exitScale: 1.09 },
+          { name: "T16-T18 Vale / Club", start: 5300, end: 5720, vmin: 96, dir: -1, brakeShift: -10, apexShift: 2.1, exitScale: 0.96 }
+        ],
+        shape: (t) => {
+          const a = t * Math.PI * 2;
+          return [
+            0.68 * Math.cos(a) - 0.22 * Math.sin(2 * a),
+            0.72 * Math.sin(a) + 0.19 * Math.cos(2 * a) + 0.08 * Math.sin(4 * a)
+          ];
+        }
+      },
+      spa: {
+        name: "Spa-Francorchamps",
+        length: 7004,
+        vmax: 326,
+        corners: [
+          { name: "T1 La Source", start: 320, end: 640, vmin: 64, dir: 1, brakeShift: -22, apexShift: -4.0, exitScale: 1.14 },
+          { name: "T3-T4 Eau Rouge / Raidillon", start: 1120, end: 1540, vmin: 268, dir: -1, brakeShift: -8, apexShift: -14.0, exitScale: 1.10 },
+          { name: "T5-T7 Les Combes", start: 2980, end: 3380, vmin: 132, dir: 1, brakeShift: -26, apexShift: -5.1, exitScale: 1.12 },
+          { name: "T10-T11 Pouhon", start: 4460, end: 4860, vmin: 192, dir: -1, brakeShift: -15, apexShift: -7.5, exitScale: 1.08 },
+          { name: "T18-T19 Bus Stop Chicane", start: 6450, end: 6840, vmin: 62, dir: 1, brakeShift: -20, apexShift: -3.2, exitScale: 1.11 }
+        ],
+        shape: (t) => {
+          const a = t * Math.PI * 2;
+          return [
+            0.74 * Math.cos(a) + 0.16 * Math.sin(3 * a),
+            0.65 * Math.sin(a) - 0.20 * Math.cos(2 * a)
+          ];
+        }
+      }
+    };
+
+    function generatePresetData(presetKey) {
+      const cfg = TRACK_PRESETS[presetKey];
+      const step = 10;
+      const dist = [];
+      const makeLap = (isB) => {
+        const arr = [];
+        for (let d = 0; d <= cfg.length; d += step) {
+          let speed = cfg.vmax - 4 * Math.sin(d * 0.0021);
+          let thr = 100;
+          let brk = 0;
+          let steer = 0;
+          for (const c of cfg.corners) {
+            const bs = c.start + (isB ? c.brakeShift : 0);
+            const apex = (c.start + c.end) * 0.52;
+            const vmin = c.vmin + (isB ? c.apexShift : 0);
+            const exScale = isB ? c.exitScale : 1.0;
+            if (d >= bs && d <= c.end + 170) {
+              if (d < apex) {
+                const u = Math.max(0, Math.min(1, (d - bs) / Math.max(1, apex - bs)));
+                speed = cfg.vmax * (1 - u) + vmin * u - 12 * Math.sin(u * Math.PI);
+                thr = Math.max(0, 22 * (1 - 3.6 * u));
+                brk = vmin > 235 ? Math.min(35, 35 * Math.sin(u * Math.PI)) : Math.min(98, 96 * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.85));
+                steer = c.dir * (30 * Math.max(0, u - 0.32) / 0.68);
+              } else {
+                const u = Math.max(0, Math.min(1, (d - apex) / Math.max(1, c.end + 170 - apex)));
+                const ue = Math.pow(u, exScale);
+                speed = vmin * (1 - ue) + (cfg.vmax - 11) * ue;
+                thr = Math.min(100, 100 * Math.pow(u, 0.72) * (exScale <= 1 ? 1 : 0.95));
+                brk = 0;
+                steer = c.dir * (30 * Math.max(0, 1 - u * 1.75));
+              }
+              break;
+            }
+          }
+          speed = Math.max(52, Math.min(cfg.vmax + 4, speed));
+          const gear = speed < 85 ? 1 : speed < 122 ? 2 : speed < 162 ? 3 : speed < 205 ? 4 : speed < 245 ? 5 : speed < 285 ? 6 : speed < 312 ? 7 : 8;
+          const rpm = Math.round(9300 + ((speed % 42) / 42) * 2900);
+          arr.push({ distance_m: d, speed_kmh: speed, throttle_pct: thr, brake_pct: brk, steer_deg: steer, gear, rpm });
+        }
+        return arr;
+      };
+      return { cfg, lapA: makeLap(false), lapB: makeLap(true) };
+    }
+
+    function parseCsv(text) {
+      const lines = text.trim().split(/\r?\n/);
+      if (lines.length < 10) throw new Error("CSV must have at least 10 telemetry rows.");
+      const cols = lines[0].split(",").map(s => s.trim().toLowerCase());
+      const idx = (name, alt) => {
+        let i = cols.indexOf(name);
+        if (i === -1 && alt) i = cols.findIndex(c => c.includes(alt));
+        return i;
+      };
+      const iDist = idx("distance_m", "dist");
+      const iSpd = idx("speed_kmh", "speed");
+      const iThr = idx("throttle_pct", "thr");
+      const iBrk = idx("brake_pct", "brk");
+      const iStr = idx("steer_deg", "steer");
+      const iGear = idx("gear", "gear");
+      const iRpm = idx("rpm", "rpm");
+      if (iDist === -1 || iSpd === -1) throw new Error("CSV needs distance_m and speed_kmh columns.");
+
+      const rows = [];
+      for (let k = 1; k < lines.length; k++) {
+        if (!lines[k].trim()) continue;
+        const p = lines[k].split(",").map(Number);
+        if (Number.isNaN(p[iDist]) || Number.isNaN(p[iSpd])) continue;
+        rows.push({
+          distance_m: p[iDist],
+          speed_kmh: Math.max(20, p[iSpd]),
+          throttle_pct: iThr >= 0 ? (p[iThr] || 0) : 80,
+          brake_pct: iBrk >= 0 ? (p[iBrk] || 0) : 0,
+          steer_deg: iStr >= 0 ? (p[iStr] || 0) : 0,
+          gear: iGear >= 0 ? Math.max(1, Math.round(p[iGear] || 1)) : 4,
+          rpm: iRpm >= 0 ? Math.round(p[iRpm] || 10000) : 10500
+        });
+      }
+      rows.sort((a, b) => a.distance_m - b.distance_m);
+      return rows;
+    }
+
+    function interpChannel(rows, d, field) {
+      if (d <= rows[0].distance_m) return rows[0][field];
+      const n = rows.length;
+      if (d >= rows[n - 1].distance_m) return rows[n - 1][field];
+      let lo = 0, hi = n - 1;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (rows[mid].distance_m <= d) lo = mid; else hi = mid;
+      }
+      const span = Math.max(1e-6, rows[hi].distance_m - rows[lo].distance_m);
+      const w = (d - rows[lo].distance_m) / span;
+      return rows[lo][field] * (1 - w) + rows[hi][field] * w;
+    }
+
+    function alignLaps(rawA, rawB, cfg) {
+      const maxD = Math.min(rawA[rawA.length - 1].distance_m, rawB[rawB.length - 1].distance_m);
+      const step = 10;
+      const dist = [], spA = [], spB = [], thrA = [], thrB = [], brkA = [], brkB = [], strA = [], strB = [], gearA = [], rpmA = [], dtArr = [];
+      let timeA = 0, timeB = 0, cumDt = 0;
+
+      for (let d = 0; d <= maxD; d += step) {
+        const va = Math.max(25, interpChannel(rawA, d, "speed_kmh"));
+        const vb = Math.max(25, interpChannel(rawB, d, "speed_kmh"));
+        dist.push(d);
+        spA.push(va); spB.push(vb);
+        thrA.push(interpChannel(rawA, d, "throttle_pct"));
+        thrB.push(interpChannel(rawB, d, "throttle_pct"));
+        brkA.push(interpChannel(rawA, d, "brake_pct"));
+        brkB.push(interpChannel(rawB, d, "brake_pct"));
+        strA.push(interpChannel(rawA, d, "steer_deg"));
+        strB.push(interpChannel(rawB, d, "steer_deg"));
+        gearA.push(Math.round(interpChannel(rawA, d, "gear")));
+        rpmA.push(Math.round(interpChannel(rawA, d, "rpm")));
+
+        if (dist.length > 1) {
+          const prevIdx = dist.length - 2;
+          const ds = step;
+          const invVA1 = 3.6 / spA[prevIdx], invVA2 = 3.6 / va;
+          const invVB1 = 3.6 / spB[prevIdx], invVB2 = 3.6 / vb;
+          const segA = 0.5 * (invVA1 + invVA2) * ds;
+          const segB = 0.5 * (invVB1 + invVB2) * ds;
+          timeA += segA;
+          timeB += segB;
+          cumDt = timeB - timeA;
+        }
+        dtArr.push(cumDt);
+      }
+
+      // Compute 2D track points
+      const pts = dist.map(d => {
+        const t = d / Math.max(1, maxD);
+        if (cfg && cfg.shape) return cfg.shape(t);
+        const a = t * Math.PI * 2;
+        return [0.7 * Math.cos(a) + 0.15 * Math.cos(2 * a), 0.7 * Math.sin(a)];
+      });
+
+      // Corner diagnostics
+      const corners = (cfg && cfg.corners) ? cfg.corners : detectCorners(dist, spA);
+      const diagnostics = corners.map(c => {
+        const i0 = dist.findIndex(d => d >= c.start);
+        const i1 = dist.findIndex(d => d >= c.end);
+        const s = Math.max(0, i0), e = i1 > s ? i1 : dist.length - 1;
+        let minA = 999, minB = 999, brkPtA = null, brkPtB = null, thrPtA = null, thrPtB = null;
+        let minIdxA = s;
+        for (let i = Math.max(0, s - 6); i <= Math.min(dist.length - 1, e + 10); i++) {
+          if (spA[i] < minA) { minA = spA[i]; minIdxA = i; }
+          if (spB[i] < minB) minB = spB[i];
+          if (brkPtA === null && brkA[i] > 18) brkPtA = dist[i];
+          if (brkPtB === null && brkB[i] > 18) brkPtB = dist[i];
+        }
+        for (let i = minIdxA; i <= Math.min(dist.length - 1, e + 16); i++) {
+          if (thrPtA === null && thrA[i] > 60) thrPtA = dist[i];
+          if (thrPtB === null && thrB[i] > 60) thrPtB = dist[i];
+        }
+        const brkDelta = (brkPtA !== null && brkPtB !== null) ? (brkPtB - brkPtA) : 0;
+        const thrDelta = (thrPtA !== null && thrPtB !== null) ? (thrPtB - thrPtA) : 0;
+        const secDelta = dtArr[e] - dtArr[Math.max(0, s - 4)];
+        const apexDelta = minB - minA;
+
+        let note = "Balanced trace matching reference line.";
+        if (secDelta > 0.04) {
+          if (brkDelta < -12) note = `Braked ${Math.abs(brkDelta).toFixed(0)}m early; carry brake pressure ${Math.min(18, Math.abs(brkDelta) * 0.7).toFixed(0)}m deeper.`;
+          else if (apexDelta < -2.5) note = `Apex speed ${Math.abs(apexDelta).toFixed(1)} km/h lower; release trail-brake earlier to rotate car.`;
+          else if (thrDelta > 10) note = `Delayed full throttle by ${thrDelta.toFixed(0)}m; straighten wheel earlier at apex exit.`;
+          else note = `Lost exit traction momentum across acceleration zone.`;
+        } else if (secDelta < -0.02) {
+          note = `Strong sector gain (+${Math.abs(apexDelta).toFixed(1)} km/h min speed carried cleanly).`;
+        }
+
+        return { name: c.name, start: c.start, end: c.end, midIdx: Math.round((s + e) / 2), brkDelta, minA, minB, apexDelta, thrDelta, secDelta, note };
+      });
+
+      return { dist, spA, spB, thrA, thrB, brkA, brkB, strA, strB, gearA, rpmA, dtArr, timeA, timeB, pts, diagnostics, cfgName: cfg ? cfg.name : "Custom CSV" };
+    }
+
+    function detectCorners(dist, sp) {
+      const out = [];
+      let inDip = false, start = 0;
+      for (let i = 5; i < sp.length - 5; i++) {
+        if (!inDip && sp[i] < sp[i - 3] - 12) { inDip = true; start = dist[i]; }
+        else if (inDip && sp[i] > sp[i - 3] + 8 && dist[i] - start > 150) {
+          out.push({ name: `Sector C${out.length + 1}`, start, end: dist[i] });
+          inDip = false;
+        }
+      }
+      return out.length ? out : [{ name: "Full Lap", start: 0, end: dist[dist.length - 1] }];
+    }
+
+    function fmtLap(sec) {
+      const m = Math.floor(sec / 60);
+      const r = sec - m * 60;
+      return `${m}:${r < 10 ? "0" : ""}${r.toFixed(3)}`;
+    }
+
+    let state = null;
+    let cursorIdx = 102;
+
+    function sizeCanvas(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth || 880;
+      const h = parseInt(canvas.getAttribute("height"), 10) || canvas.clientHeight || 150;
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawPlot(canvasId, ymin, ymax, drawFn) {
+      const canvas = document.getElementById(canvasId);
+      const { ctx, w, h } = sizeCanvas(canvas);
+      const pad = { l: 44, r: 14, t: 10, b: 18 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      ctx.fillStyle = "#080e1c";
+      ctx.fillRect(0, 0, w, h);
+
+      // Grid lines + Y labels
+      ctx.strokeStyle = "#192642";
+      ctx.lineWidth = 1;
+      ctx.fillStyle = "#64748b";
+      ctx.font = "10.5px Consolas, monospace";
+      const ticks = 4;
+      for (let t = 0; t <= ticks; t++) {
+        const y = pad.t + (ph * t) / ticks;
+        const val = ymax - ((ymax - ymin) * t) / ticks;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+        ctx.fillText(Math.round(val * 10) / 10, 4, y + 3.5);
+      }
+
+      const maxD = state.dist[state.dist.length - 1];
+      const xOf = (i) => pad.l + (state.dist[i] / maxD) * pw;
+      const yOf = (v) => pad.t + ph - ((v - ymin) / Math.max(1e-6, ymax - ymin)) * ph;
+
+      drawFn(ctx, xOf, yOf, pad, pw, ph);
+
+      // Hover Cursor
+      const cx = xOf(cursorIdx);
+      ctx.strokeStyle = "rgba(248, 250, 252, 0.72)";
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, pad.t); ctx.lineTo(cx, pad.t + ph); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    function drawLine(ctx, arr, xOf, yOf, color, width = 1.8, dashed = false) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.setLineDash(dashed ? [5, 3] : []);
+      ctx.beginPath();
+      for (let i = 0; i < arr.length; i++) {
+        const x = xOf(i), y = yOf(arr[i]);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    function renderAll() {
+      if (!state) return;
+      const maxSpd = Math.ceil(Math.max(...state.spA, ...state.spB) / 20) * 20 + 10;
+      drawPlot("speedCanvas", 40, maxSpd, (ctx, xOf, yOf) => {
+        drawLine(ctx, state.spA, xOf, yOf, "#22d3ee", 2.1, false);
+        drawLine(ctx, state.spB, xOf, yOf, "#f59e0b", 1.8, true);
+      });
+
+      const minDt = Math.min(-0.15, ...state.dtArr);
+      const maxDt = Math.max(0.25, ...state.dtArr);
+      drawPlot("deltaCanvas", minDt, maxDt, (ctx, xOf, yOf, pad, pw) => {
+        const y0 = yOf(0);
+        ctx.strokeStyle = "#475569"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(pad.l, y0); ctx.lineTo(pad.l + pw, y0); ctx.stroke();
+        // Fill positive (red) and negative (green)
+        for (let i = 1; i < state.dtArr.length; i++) {
+          const x1 = xOf(i - 1), x2 = xOf(i), y1 = yOf(state.dtArr[i - 1]), y2 = yOf(state.dtArr[i]);
+          ctx.fillStyle = state.dtArr[i] >= 0 ? "rgba(239,68,68,0.22)" : "rgba(16,185,129,0.22)";
+          ctx.beginPath(); ctx.moveTo(x1, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x2, y0); ctx.closePath(); ctx.fill();
+        }
+        drawLine(ctx, state.dtArr, xOf, yOf, "#e2e8f0", 1.9, false);
+      });
+
+      drawPlot("pedalCanvas", 0, 105, (ctx, xOf, yOf) => {
+        drawLine(ctx, state.thrA, xOf, yOf, "#10b981", 1.8, false);
+        drawLine(ctx, state.brkA, xOf, yOf, "#ef4444", 1.8, false);
+        drawLine(ctx, state.thrB, xOf, yOf, "rgba(245,158,11,0.7)", 1.3, true);
+        drawLine(ctx, state.brkB, xOf, yOf, "rgba(251,146,60,0.85)", 1.3, true);
+      });
+
+      drawPlot("steerCanvas", -35, 35, (ctx, xOf, yOf, pad, pw, ph) => {
+        drawLine(ctx, state.strA, xOf, yOf, "#a855f7", 1.7, false);
+        // Scale Gear (1..8) cleanly onto same axis
+        const gearScaled = state.gearA.map(g => -30 + ((g - 1) / 7) * 60);
+        drawLine(ctx, gearScaled, xOf, yOf, "#22d3ee", 1.3, true);
+      });
+
+      drawTrackMap();
+      updateHud();
+    }
+
+    function drawTrackMap() {
+      const canvas = document.getElementById("mapCanvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#080e1c";
+      ctx.fillRect(0, 0, w, h);
+
+      const pts = state.pts;
+      let minX = 99, maxX = -99, minY = 99, maxY = -99;
+      for (const [x, y] of pts) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+      const pad = 26;
+      const sx = (w - 2 * pad) / Math.max(0.01, maxX - minX);
+      const sy = (h - 2 * pad) / Math.max(0.01, maxY - minY);
+      const s = Math.min(sx, sy);
+      const ox = (w - (maxX - minX) * s) / 2 - minX * s;
+      const oy = (h - (maxY - minY) * s) / 2 - minY * s;
+
+      for (let i = 1; i < pts.length; i++) {
+        const slope = state.dtArr[i] - state.dtArr[i - 1];
+        ctx.strokeStyle = slope > 0.0008 ? "#ef4444" : slope < -0.0008 ? "#10b981" : "#22d3ee";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(pts[i - 1][0] * s + ox, pts[i - 1][1] * s + oy);
+        ctx.lineTo(pts[i][0] * s + ox, pts[i][1] * s + oy);
+        ctx.stroke();
+      }
+
+      // Live Cursor Marker
+      const cp = pts[cursorIdx];
+      const cx = cp[0] * s + ox, cy = cp[1] * s + oy;
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath(); ctx.arc(cx, cy, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+    }
+
+    function updateHud() {
+      const i = cursorIdx;
+      document.getElementById("hudDist").textContent = `${state.dist[i]} m`;
+      document.getElementById("hudSpeed").textContent = `${state.spA[i].toFixed(1)} / ${state.spB[i].toFixed(1)} km/h`;
+      const dt = state.dtArr[i];
+      const dtEl = document.getElementById("hudDelta");
+      dtEl.textContent = `${dt >= 0 ? "+" : ""}${dt.toFixed(3)} s`;
+      dtEl.className = dt >= 0 ? "pos" : "neg";
+      document.getElementById("hudThr").textContent = `${state.thrA[i].toFixed(0)}% / ${state.thrB[i].toFixed(0)}%`;
+      document.getElementById("hudBrk").textContent = `${state.brkA[i].toFixed(0)}% / ${state.brkB[i].toFixed(0)}%`;
+      document.getElementById("hudSteer").textContent = `${state.strA[i].toFixed(1)}° / ${state.strB[i].toFixed(1)}°`;
+      document.getElementById("hudGear").textContent = `G${state.gearA[i]} / ${state.rpmA[i]} rpm`;
+
+      let zone = "Full-Throttle Straight";
+      if (state.brkA[i] > 15) zone = "Heavy Braking Zone";
+      else if (Math.abs(state.strA[i]) > 8) zone = "Corner Apex Rotation";
+      else if (state.thrA[i] > 20 && state.thrA[i] < 95) zone = "Traction / Exit Ramp";
+      document.getElementById("hudZone").textContent = zone;
+    }
+
+    function populateSummaryAndTable() {
+      const totalDt = state.timeB - state.timeA;
+      document.getElementById("sumTrack").textContent = state.cfgName;
+      document.getElementById("sumLen").textContent = `${state.dist[state.dist.length - 1]} m`;
+      document.getElementById("sumLapA").textContent = fmtLap(state.timeA);
+      document.getElementById("sumLapB").textContent = fmtLap(state.timeB);
+      document.getElementById("sumTopA").textContent = `Vmax ${Math.max(...state.spA).toFixed(1)} km/h`;
+      document.getElementById("sumTopB").textContent = `Vmax ${Math.max(...state.spB).toFixed(1)} km/h`;
+      const dEl = document.getElementById("sumDelta");
+      dEl.textContent = `${totalDt >= 0 ? "+" : ""}${totalDt.toFixed(3)} s`;
+      dEl.className = `stat-val ${totalDt >= 0 ? "pos" : "neg"}`;
+      document.getElementById("sumStatus").textContent = totalDt >= 0 ? "Lap B slower than Ref" : "Lap B faster than Ref";
+      document.getElementById("sumSamples").textContent = `${state.dist.length} pts`;
+
+      const sorted = [...state.diagnostics].sort((a, b) => b.secDelta - a.secDelta);
+      if (sorted.length) {
+        document.getElementById("sumWorst").textContent = sorted[0].name;
+        document.getElementById("sumWorstDelta").textContent = `${sorted[0].secDelta >= 0 ? "+" : ""}${sorted[0].secDelta.toFixed(3)} s`;
+      }
+
+      const tbody = document.getElementById("coachingBody");
+      tbody.innerHTML = "";
+      for (const row of state.diagnostics) {
+        const tr = document.createElement("tr");
+        const dtCls = row.secDelta > 0.01 ? "pos" : row.secDelta < -0.01 ? "neg" : "";
+        tr.innerHTML = `
+          <td><strong>${row.name}</strong></td>
+          <td class="mono">${row.start}&ndash;${row.end} m</td>
+          <td class="mono">${row.brkDelta >= 0 ? "+" : ""}${row.brkDelta.toFixed(0)} m</td>
+          <td class="mono">${row.minA.toFixed(1)} / ${row.minB.toFixed(1)} km/h</td>
+          <td class="mono">${row.thrDelta >= 0 ? "+" : ""}${row.thrDelta.toFixed(0)} m</td>
+          <td class="mono ${dtCls}"><strong>${row.secDelta >= 0 ? "+" : ""}${row.secDelta.toFixed(3)} s</strong></td>
+          <td>${row.note}</td>
+        `;
+        tr.addEventListener("click", () => {
+          cursorIdx = Math.max(0, Math.min(state.dist.length - 1, row.midIdx));
+          renderAll();
+        });
+        tbody.appendChild(tr);
+      }
+    }
+
+    let customRawA = null, customRawB = null;
+
+    function loadPreset(key) {
+      customRawA = null; customRawB = null;
+      const { cfg, lapA, lapB } = generatePresetData(key);
+      state = alignLaps(lapA, lapB, cfg);
+      cursorIdx = Math.min(state.dist.length - 1, Math.round(state.dist.length * 0.18));
+      populateSummaryAndTable();
+      renderAll();
+    }
+
+    document.getElementById("presetSelect").addEventListener("change", (e) => loadPreset(e.target.value));
+    document.getElementById("resetBtn").addEventListener("click", () => loadPreset(document.getElementById("presetSelect").value));
+
+    function handleCsvUpload(file, slot) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = parseCsv(reader.result);
+          if (slot === "A") customRawA = parsed; else customRawB = parsed;
+          const preset = generatePresetData(document.getElementById("presetSelect").value);
+          state = alignLaps(customRawA || preset.lapA, customRawB || preset.lapB, (customRawA && customRawB) ? null : preset.cfg);
+          cursorIdx = Math.round(state.dist.length * 0.2);
+          populateSummaryAndTable();
+          renderAll();
+        } catch (err) {
+          alert("Could not parse CSV: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    document.getElementById("csvInputA").addEventListener("change", (e) => e.target.files[0] && handleCsvUpload(e.target.files[0], "A"));
+    document.getElementById("csvInputB").addEventListener("change", (e) => e.target.files[0] && handleCsvUpload(e.target.files[0], "B"));
+
+    ["speedCanvas", "deltaCanvas", "pedalCanvas", "steerCanvas"].forEach(id => {
+      const c = document.getElementById(id);
+      c.addEventListener("mousemove", (e) => {
+        if (!state) return;
+        const rect = c.getBoundingClientRect();
+        const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - 44) / Math.max(1, rect.width - 58)));
+        cursorIdx = Math.round(frac * (state.dist.length - 1));
+        renderAll();
+      });
+    });
+
+    window.addEventListener("resize", renderAll);
+    loadPreset("monza");
+  </script>
+</body>
+</html>
