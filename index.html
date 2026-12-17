@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amr Yasser — Automotive Mechatronics &amp; Telemetry Portfolio</title>
+  <style>
+    :root {
+      --bg: #080d18;
+      --surface: #0f172a;
+      --surface-2: #16223b;
+      --border: #223354;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --amber: #f59e0b;
+      --green: #10b981;
+      --accent-soft: rgba(34, 211, 238, 0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at 18% 0%, #111c33 0%, var(--bg) 52%);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+    /* Top nav */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(8, 13, 24, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 62px; gap: 16px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 700; letter-spacing: 0.5px; color: #f8fafc;
+    }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--cyan); box-shadow: 0 0 12px var(--cyan);
+    }
+    .nav-links { display: flex; align-items: center; gap: 20px; font-size: 13.5px; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .nav-cta {
+      background: var(--cyan); color: #05101a !important;
+      font-weight: 700 !important; padding: 7px 14px; border-radius: 6px;
+    }
+
+    /* Hero */
+    .hero { padding: 48px 0 30px; }
+    .hero-grid {
+      display: grid; grid-template-columns: 1.45fr 1fr; gap: 28px; align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 12px; border-radius: 999px;
+      background: var(--accent-soft); border: 1px solid rgba(34,211,238,0.3);
+      color: var(--cyan); font-size: 12px; font-weight: 600; letter-spacing: 0.4px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: 40px; line-height: 1.12; font-weight: 800; color: #f8fafc;
+      letter-spacing: -0.6px; margin-bottom: 10px;
+    }
+    .hero-sub { font-size: 18px; color: #cbd5e1; margin-bottom: 14px; font-weight: 500; }
+    .hero-desc { color: var(--muted); font-size: 14.5px; max-width: 640px; margin-bottom: 22px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--surface); color: #f8fafc;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { text-decoration: none; border-color: var(--cyan); transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #06b6d4, #22d3ee);
+      color: #04101c; border-color: transparent;
+    }
+    .btn-amber {
+      border-color: rgba(245,158,11,0.45); color: #fcd34d;
+    }
+
+    /* Hero Pitwall Panel */
+    .pitwall-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    }
+    .pitwall-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: var(--muted); margin-bottom: 10px;
+      text-transform: uppercase; letter-spacing: 0.7px;
+    }
+    .live-pill {
+      color: var(--green); font-weight: 700; font-size: 11px;
+      background: rgba(16,185,129,0.14); padding: 2px 8px; border-radius: 999px;
+    }
+    .telemetry-preview-svg { width: 100%; height: 155px; display: block; }
+    .mini-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
+      padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .mini-stat span { display: block; font-size: 11px; color: var(--muted); }
+    .mini-stat strong { font-size: 14px; color: #f8fafc; font-family: Consolas, monospace; }
+
+    /* KPI Strip */
+    .kpi-strip {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 18px 0 36px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.6px; }
+    .kpi-val { font-size: 16px; font-weight: 700; color: #f8fafc; margin-top: 3px; }
+    .kpi-sub { font-size: 12px; color: var(--cyan); margin-top: 2px; }
+
+    /* Section */
+    .section-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      margin: 28px 0 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px;
+    }
+    .section-head h2 { font-size: 20px; color: #f8fafc; letter-spacing: 0.2px; }
+    .section-head span { font-size: 13px; color: var(--muted); }
+
+    /* Project Cards */
+    .projects-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .card.featured { border-color: rgba(34, 211, 238, 0.5); background: linear-gradient(180deg, #111d36 0%, #0f172a 100%); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .card h3 { font-size: 17px; color: #f8fafc; }
+    .tag {
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      background: var(--surface-2); color: var(--cyan); border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .tag.amber { color: #fcd34d; border-color: rgba(245,158,11,0.35); }
+    .diagram-box {
+      background: #091020; border: 1px solid #1e293b; border-radius: 8px;
+      padding: 10px; height: 130px; display: flex; align-items: center; justify-content: center;
+    }
+    .card p { font-size: 13.5px; color: #cbd5e1; }
+    .card ul { padding-left: 18px; font-size: 13px; color: var(--muted); }
+    .card li { margin-bottom: 4px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
+    .pill {
+      font-size: 11.5px; color: #cbd5e1; background: var(--surface-2);
+      padding: 3px 9px; border-radius: 6px; border: 1px solid var(--border);
+    }
+
+    /* Skills & Certs */
+    .two-col { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; margin-bottom: 44px; }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px;
+    }
+    .panel h3 { font-size: 16px; color: #f8fafc; margin-bottom: 12px; }
+    .skill-row { margin-bottom: 10px; font-size: 13.5px; }
+    .skill-row strong { color: var(--cyan); display: inline-block; min-width: 175px; }
+    .cert-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 0; border-bottom: 1px solid #1c2944; font-size: 13.5px;
+    }
+    .cert-item:last-child { border-bottom: none; }
+    .cert-meta { color: var(--muted); font-size: 12px; }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 22px 0 32px;
+      color: var(--muted); font-size: 13px; text-align: center;
+    }
+
+    @media (max-width: 920px) {
+      .hero-grid, .projects-grid, .two-col { grid-template-columns: 1fr; }
+      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand"><span class="brand-dot"></span> AMR YASSER // MECHATRONICS</div>
+      <nav class="nav-links">
+        <a href="#projects">Engineering Projects</a>
+        <a href="#skills">Stack &amp; Certs</a>
+        <a href="Amr_Yasser_CV_2026.pdf">1-Page CV (PDF)</a>
+        <a href="telemetry-lab.html" class="nav-cta">Launch Telemetry Lab</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow">FINAL-YEAR AUTOMOTIVE MECHATRONICS (GIU) &bull; OPEN FOR 5-MONTH REMOTE INTERNSHIP</div>
+          <h1>Amr Yasser</h1>
+          <div class="hero-sub">Powertrain, Vehicle Dynamics, Simulation &amp; Embedded Systems</div>
+          <p class="hero-desc">
+            Final-year Mechanical Engineering &ndash; Automotive Mechatronics undergraduate at the German International University (GIU, expected Sept 2027) and recent 5-month <strong>BMW Global Auto Group</strong> Service Center Intern. I bridge MATLAB/Simulink modeling, SolidWorks/Fusion 360 FEA, embedded C/C++ hardware builds, and motorsport telemetry tooling.
+          </p>
+          <div class="btn-row">
+            <a class="btn btn-primary" href="telemetry-lab.html">Open Live Motorsport Telemetry Lab &rarr;</a>
+            <a class="btn btn-amber" href="Amr_Yasser_CV_2026.pdf">Download Updated 1-Page CV</a>
+            <a class="btn" href="https://www.linkedin.com/in/amr-yasser-mechatronics/" target="_blank" rel="noopener">LinkedIn Profile</a>
+            <a class="btn" href="mailto:amrosalem.2005@gmail.com">amrosalem.2005@gmail.com</a>
+          </div>
+        </div>
+
+        <div class="pitwall-card">
+          <div class="pitwall-head">
+            <span>Telemetry Lab // Monza Delta Preview</span>
+            <span class="live-pill">INTERACTIVE READY</span>
+          </div>
+          <svg class="telemetry-preview-svg" viewBox="0 0 360 155" aria-label="Telemetry Trace Preview">
+            <rect x="0" y="0" width="360" height="155" rx="6" fill="#070c17" />
+            <g stroke="#1b2944" stroke-width="1">
+              <line x1="0" y1="35" x2="360" y2="35" />
+              <line x1="0" y1="75" x2="360" y2="75" />
+              <line x1="0" y1="115" x2="360" y2="115" />
+              <line x1="90" y1="0" x2="90" y2="155" />
+              <line x1="180" y1="0" x2="180" y2="155" />
+              <line x1="270" y1="0" x2="270" y2="155" />
+            </g>
+            <!-- Reference Speed -->
+            <polyline fill="none" stroke="#22d3ee" stroke-width="2.3"
+              points="10,24 65,24 85,112 115,108 155,34 195,32 215,95 245,88 290,30 350,28" />
+            <!-- Comparison Speed -->
+            <polyline fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 3"
+              points="10,26 58,27 83,118 122,112 162,38 190,35 212,102 252,92 296,35 350,32" />
+            <!-- Delta area line -->
+            <polyline fill="none" stroke="#ef4444" stroke-width="1.8"
+              points="10,136 65,136 95,129 155,122 215,116 290,108 350,104" />
+            <text x="12" y="16" fill="#22d3ee" font-size="10" font-family="Consolas, monospace">LAP A REF: 1:21.420</text>
+            <text x="188" y="16" fill="#f59e0b" font-size="10" font-family="Consolas, monospace">LAP B: +0.482s</text>
+            <text x="12" y="149" fill="#94a3b8" font-size="9.5" font-family="Consolas, monospace">TRAPEZOIDAL dt = INT(1/vB - 1/vA) ds</text>
+          </svg>
+          <div class="mini-stats">
+            <div class="mini-stat"><span>Channels</span><strong>7 Live</strong></div>
+            <div class="mini-stat"><span>CSV Input</span><strong>FastF1 Ready</strong></div>
+            <div class="mini-stat"><span>Coaching</span><strong>Corner-by-Corner</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi">
+          <div class="kpi-label">Industry Experience</div>
+          <div class="kpi-val">BMW Global Auto</div>
+          <div class="kpi-sub">5-Mo Service Center Intern</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Engineering Leadership</div>
+          <div class="kpi-val">Team Lead (6)</div>
+          <div class="kpi-sub">Steering-by-Braking Go-Kart</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Simulation Stack</div>
+          <div class="kpi-val">MATLAB / Simulink</div>
+          <div class="kpi-sub">MathWorks Certified</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">AI Dev Tooling</div>
+          <div class="kpi-val">Claude Code</div>
+          <div class="kpi-sub">Anthropic 101 &amp; In Action</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Remote Timezone</div>
+          <div class="kpi-val">Cairo (UTC+2)</div>
+          <div class="kpi-sub">Full EU/UK + US-AM Overlap</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="projects">
+      <div class="section-head">
+        <h2>Selected Engineering Projects &amp; Applied Experience</h2>
+        <span>Hardware &bull; Vehicle Simulation &bull; Telemetry Tooling</span>
+      </div>
+
+      <div class="projects-grid">
+        <article class="card featured">
+          <div class="card-top">
+            <h3>Motorsport Telemetry Lap Comparator</h3>
+            <span class="tag">LIVE WEB TOOL</span>
+          </div>
+          <div class="diagram-box">
+            <svg viewBox="0 0 420 110" width="100%" height="100%">
+              <rect x="6" y="8" width="90" height="40" rx="6" fill="#111c33" stroke="#22d3ee" />
+              <text x="51" y="25" text-anchor="middle" fill="#e2e8f0" font-size="10" font-family="Segoe UI">CSV / FastF1</text>
+              <text x="51" y="39" text-anchor="middle" fill="#94a3b8" font-size="9">v, thr, brk, steer</text>
+              <line x1="96" y1="28" x2="132" y2="28" stroke="#22d3ee" stroke-width="2" />
+              <rect x="132" y="8" width="122" height="40" rx="6" fill="#111c33" stroke="#f59e0b" />
+              <text x="193" y="25" text-anchor="middle" fill="#e2e8f0" font-size="10">Distance-Domain Math</text>
+              <text x="193" y="39" text-anchor="middle" fill="#fcd34d" font-size="9">dt, Brake Pts, Apex v_min</text>
+              <line x1="254" y1="28" x2="290" y2="28" stroke="#f59e0b" stroke-width="2" />
+              <rect x="290" y="8" width="122" height="40" rx="6" fill="#111c33" stroke="#10b981" />
+              <text x="351" y="25" text-anchor="middle" fill="#e2e8f0" font-size="10">Pitwall Dashboard</text>
+              <text x="351" y="39" text-anchor="middle" fill="#6ee7b7" font-size="9">Synced Plots + Coaching</text>
+              <rect x="6" y="64" width="406" height="36" rx="6" fill="#0d1526" stroke="#223354" />
+              <text x="209" y="86" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-family="Consolas, monospace">
+                3 Circuits (Monza, Silverstone, Spa) + Custom CSV Upload + scripts/export_fastf1_csv.py
+              </text>
+            </svg>
+          </div>
+          <p>
+            Interactive distance-domain telemetry analyzer calculating numerical lap time deltas via trapezoidal integration of <code>(1/vB - 1/vA) ds</code>, detecting braking initiation distances, apex minimum speeds, and throttle-on points across every corner.
+          </p>
+          <div class="btn-row">
+            <a class="btn btn-primary" href="telemetry-lab.html">Launch Telemetry Lab</a>
+            <a class="btn" href="data/monza_sample_lap_a.csv" download>Sample Lap CSV</a>
+          </div>
+          <div class="pills">
+            <span class="pill">JavaScript Canvas</span><span class="pill">Python / FastF1</span><span class="pill">Vehicle Telemetry</span><span class="pill">Claude Code</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <h3>Steering-by-Braking Go-Kart</h3>
+            <span class="tag amber">TEAM LEAD OF 6</span>
+          </div>
+          <div class="diagram-box">
+            <svg viewBox="0 0 420 110" width="100%" height="100%">
+              <!-- Chassis outline -->
+              <rect x="130" y="28" width="150" height="54" rx="8" fill="#111c33" stroke="#94a3b8" stroke-width="1.5" />
+              <rect x="115" y="14" width="32" height="14" rx="3" fill="#22d3ee" />
+              <rect x="115" y="82" width="32" height="14" rx="3" fill="#22d3ee" />
+              <rect x="262" y="12" width="38" height="16" rx="3" fill="#ef4444" />
+              <rect x="262" y="82" width="38" height="16" rx="3" fill="#334155" />
+              <!-- Braking force arrow on left rear -->
+              <line x1="262" y1="20" x2="215" y2="20" stroke="#ef4444" stroke-width="2.5" />
+              <polygon points="215,15 205,20 215,25" fill="#ef4444" />
+              <text x="165" y="21" fill="#fca5a5" font-size="9.5" font-family="Consolas">F_brk,L</text>
+              <!-- Yaw Moment Arc -->
+              <path d="M 190 66 Q 212 45 234 62" fill="none" stroke="#f59e0b" stroke-width="2.2" />
+              <polygon points="187,62 190,71 196,65" fill="#f59e0b" />
+              <text x="208" y="54" text-anchor="middle" fill="#fcd34d" font-size="10" font-family="Consolas">Mz = F_brk * t/2</text>
+              <text x="45" y="50" text-anchor="middle" fill="#cbd5e1" font-size="10">ATmega32</text>
+              <text x="45" y="63" text-anchor="middle" fill="#22d3ee" font-size="9">Simulink + FEA</text>
+              <line x1="82" y1="55" x2="128" y2="55" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="3 2" />
+            </svg>
+          </div>
+          <p>
+            Scoped and led a 6-member team designing an operational differential-braking fiddle-brake steering prototype from CAD &amp; FEA validation to embedded control and system simulation.
+          </p>
+          <ul>
+            <li>Modelled chassis in SolidWorks and validated structural loads via Fusion 360 FEA.</li>
+            <li>Built MATLAB/Simulink dynamic model and Embedded C control firmware on Arduino / ATmega32.</li>
+          </ul>
+          <div class="pills">
+            <span class="pill">SolidWorks</span><span class="pill">Fusion 360 FEA</span><span class="pill">MATLAB / Simulink</span><span class="pill">ATmega32 Embedded C</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <h3>Human-Following Autonomous RC Car</h3>
+            <span class="tag">VISION + EMBEDDED</span>
+          </div>
+          <div class="diagram-box">
+            <svg viewBox="0 0 420 110" width="100%" height="100%">
+              <rect x="12" y="34" width="84" height="42" rx="6" fill="#111c33" stroke="#22d3ee" />
+              <text x="54" y="53" text-anchor="middle" fill="#e2e8f0" font-size="10">Camera Feed</text>
+              <text x="54" y="66" text-anchor="middle" fill="#94a3b8" font-size="9">Real-Time Frames</text>
+              <line x1="96" y1="55" x2="118" y2="55" stroke="#22d3ee" stroke-width="2" />
+              <rect x="118" y="34" width="96" height="42" rx="6" fill="#111c33" stroke="#a855f7" />
+              <text x="166" y="53" text-anchor="middle" fill="#e2e8f0" font-size="10">Vision Tracking</text>
+              <text x="166" y="66" text-anchor="middle" fill="#d8b4fe" font-size="9">Target Offset &amp; Dist</text>
+              <line x1="214" y1="55" x2="236" y2="55" stroke="#a855f7" stroke-width="2" />
+              <rect x="236" y="34" width="82" height="42" rx="6" fill="#111c33" stroke="#f59e0b" />
+              <text x="277" y="53" text-anchor="middle" fill="#e2e8f0" font-size="10">Control Logic</text>
+              <text x="277" y="66" text-anchor="middle" fill="#fcd34d" font-size="9">Steering + PWM</text>
+              <line x1="318" y1="55" x2="338" y2="55" stroke="#10b981" stroke-width="2" />
+              <rect x="338" y="34" width="70" height="42" rx="6" fill="#111c33" stroke="#10b981" />
+              <text x="373" y="53" text-anchor="middle" fill="#e2e8f0" font-size="10">Motor Drive</text>
+              <text x="373" y="66" text-anchor="middle" fill="#6ee7b7" font-size="9">Autonomous Follow</text>
+            </svg>
+          </div>
+          <p>
+            Integrated a real-time computer-vision target detection and tracking pipeline with embedded control logic and DC motor actuation to follow a moving person autonomously.
+          </p>
+          <div class="pills">
+            <span class="pill">Computer Vision</span><span class="pill">Embedded Control</span><span class="pill">Motor Drive</span><span class="pill">Sensor Fusion</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <h3>BMW Service Center &amp; Electromechanical Systems</h3>
+            <span class="tag">AUTOMOTIVE + IOT</span>
+          </div>
+          <div class="diagram-box">
+            <svg viewBox="0 0 420 110" width="100%" height="100%">
+              <rect x="14" y="14" width="392" height="36" rx="6" fill="#111c33" stroke="#22d3ee" />
+              <text x="28" y="36" fill="#22d3ee" font-size="11" font-weight="700">BMW Global Auto Group (5 Mos)</text>
+              <text x="218" y="36" fill="#cbd5e1" font-size="10.5">Vehicle Diagnostics &amp; Electromechanical Repair</text>
+              <rect x="14" y="60" width="190" height="38" rx="6" fill="#0d1526" stroke="#223354" />
+              <text x="109" y="77" text-anchor="middle" fill="#e2e8f0" font-size="10">Refrigeration Alarm System</text>
+              <text x="109" y="90" text-anchor="middle" fill="#94a3b8" font-size="9">Temp/Humidity Telemetry + Thresholds</text>
+              <rect x="216" y="60" width="190" height="38" rx="6" fill="#0d1526" stroke="#223354" />
+              <text x="311" y="77" text-anchor="middle" fill="#e2e8f0" font-size="10">Aircraft Access System</text>
+              <text x="311" y="90" text-anchor="middle" fill="#94a3b8" font-size="9">ID Check + Motorized Actuation</text>
+            </svg>
+          </div>
+          <p>
+            Hands-on automotive service center diagnostics at BMW Global Auto Group alongside two microcontroller systems combining real-time sensor readout, threshold alarms, and motorized electromechanical access control.
+          </p>
+          <div class="pills">
+            <span class="pill">Engine &amp; Vehicle Diagnostics</span><span class="pill">Sensor Readout</span><span class="pill">Motorized Actuation</span><span class="pill">Embedded C/C++</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="skills">
+      <div class="section-head">
+        <h2>Technical Stack, Education &amp; Verified Certifications</h2>
+        <span>German International University (GIU) &bull; Expected Sept 2027</span>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <h3>Engineering &amp; Software Stack</h3>
+          <div class="skill-row"><strong>Simulation &amp; Modeling:</strong> MATLAB, Simulink, Model-Based Design</div>
+          <div class="skill-row"><strong>CAD &amp; Structural:</strong> SolidWorks, Fusion 360 (FEA), Engineering Drawings</div>
+          <div class="skill-row"><strong>Embedded &amp; Controls:</strong> Arduino, ATmega32, Microcontrollers, Sensors, Vision</div>
+          <div class="skill-row"><strong>Programming &amp; AI:</strong> Embedded C/C++, JavaScript, Python (Telemetry), Claude Code</div>
+          <div class="skill-row"><strong>Automotive Coursework:</strong> Vehicle Powertrain &amp; Dynamics, Control Systems, Power Systems, Microcontrollers, Signals &amp; Systems</div>
+          <div class="skill-row"><strong>Languages:</strong> Arabic (Native), English (Professional), German (Basic, A1&ndash;A2)</div>
+        </div>
+
+        <div class="panel">
+          <h3>Verified Certifications</h3>
+          <div class="cert-item"><span>Claude Academy: Claude Code 101</span><span class="cert-meta">Anthropic (Dec 2026)</span></div>
+          <div class="cert-item"><span>Claude Academy: Claude Code in action</span><span class="cert-meta">Anthropic (Dec 2026)</span></div>
+          <div class="cert-item"><span>MATLAB Onramp</span><span class="cert-meta">MathWorks (Feb 2025)</span></div>
+          <div class="cert-item"><span>Simulink Onramp</span><span class="cert-meta">MathWorks (Feb 2025)</span></div>
+          <div class="cert-item"><span>Introduction to Psychology</span><span class="cert-meta">Yale University (Oct 2024)</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      Amr Yasser &bull; Cairo, Egypt &bull; +20 1205504995 &bull; <a href="mailto:amrosalem.2005@gmail.com">amrosalem.2005@gmail.com</a> &bull; <a href="telemetry-lab.html">Motorsport Telemetry Lab</a>
+    </div>
+  </footer>
+</body>
+</html>
